@@ -1,0 +1,144 @@
+---
+---
+
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Mapa de Bogotá con Leaflet</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+    <style>
+      body {
+        font-family: 'Segoe UI', Tahoma, sans-serif;
+        background: linear-gradient(135deg, #74ebd5, #9face6);
+        margin: 0;
+        padding: 0;
+      }
+      header {
+        background: linear-gradient(90deg, #1e3c72, #2a5298);
+        color: white;
+        padding: 20px;
+        text-align: center;
+      }
+      #map {
+        height: 700px;
+        width: 80%;
+        margin: 25px auto;
+        border-radius: 16px;
+        border: 3px solid #1e3c72;
+        box-shadow: 0px 8px 16px rgba(0, 0, 0, 0.35);
+      }
+      #controls {
+        text-align: center;
+        margin: 15px;
+      }
+      select {
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        font-size: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Mapa interactivo de Bogotá 🗺️</h1>
+      <p>Haz clic en el mapa para agregar puntos</p>
+    </header>
+
+    <div id="map"></div>
+
+    <div id="controls">
+      <label for="iconSelect">Selecciona un icono: </label>
+      <select id="iconSelect">
+        <option value="city">Ciudad</option>
+        <option value="park">Parque</option>
+      </select>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", async () => {
+        // Inicializar mapa
+        const map = L.map("map").setView([4.7110, -74.0721], 12);
+
+        // Capa base
+        L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
+          subdomains: "abcd",
+          maxZoom: 20,
+        }).addTo(map);
+
+        // Iconos personalizados
+        const icons = {
+          city: L.icon({
+            iconUrl: "https://img.icons8.com/external-smashingstocks-circular-smashing-stocks/65/external-landscape-nature-and-ecology-smashingstocks-circular-smashing-stocks.png",
+            iconSize: [45, 45],
+            iconAnchor: [22, 45],
+            popupAnchor: [0, -40],
+          }),
+          park: L.icon({
+            iconUrl: "https://img.icons8.com/external-nawicon-outline-color-nawicon/64/external-park-location-nawicon-outline-color-nawicon.png",
+            iconSize: [45, 45],
+            iconAnchor: [22, 45],
+            popupAnchor: [0, -40],
+          }),
+        };
+
+        // Array de puntos
+        let markersData = [];
+
+        // Función para dibujar marcadores
+        function renderMarkers() {
+          markersData.forEach((m) => {
+            L.marker([m.lat, m.lng], { icon: icons[m.type] })
+              .addTo(map)
+              .bindPopup(`<b>Punto guardado</b><br>Lat: ${m.lat.toFixed(4)}<br>Lng: ${m.lng.toFixed(4)}`);
+          });
+        }
+
+        // Cargar puntos guardados
+        async function loadMarkers() {
+          const res = await fetch("/api/get-markers.json");
+          markersData = await res.json();
+          renderMarkers();
+        }
+
+        // Guardar puntos en el servidor
+        async function saveMarkers() {
+          await fetch("/api/save-markers.json", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(markersData),
+          });
+        }
+
+        // Evento: click en el mapa
+        map.on("click", (e) => {
+          const selectedIcon = document.getElementById("iconSelect").value;
+
+          // Crear marcador
+          L.marker(e.latlng, { icon: icons[selectedIcon] })
+            .addTo(map)
+            .bindPopup(`<b>Punto agregado</b><br>Lat: ${e.latlng.lat.toFixed(4)}<br>Lng: ${e.latlng.lng.toFixed(4)}`);
+
+          // Guardar en array
+          markersData.push({
+            lat: e.latlng.lat,
+            lng: e.latlng.lng,
+            type: selectedIcon,
+          });
+
+          // Guardar en JSON del proyecto
+          saveMarkers();
+        });
+
+        // Inicial: cargar puntos guardados
+        await loadMarkers();
+      });
+    </script>
+  </body>
+</html>

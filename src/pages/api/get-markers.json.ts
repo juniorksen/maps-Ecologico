@@ -1,0 +1,16 @@
+import fs from "fs";
+import path from "path";
+
+export async function GET() {
+  const filePath = path.resolve("src/data/markers.json");
+  try {
+    const data = fs.readFileSync(filePath, "utf8");
+    return new Response(data, {
+      headers: { "Content-Type": "application/json" },
+    });
+  } catch {
+    return new Response("[]", {
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+}

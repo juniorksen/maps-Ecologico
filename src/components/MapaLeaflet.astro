@@ -1,0 +1,32 @@
+---
+import "leaflet/dist/leaflet.css";
+---
+
+<div id="map"></div>
+
+<style>
+  #map {
+    height: 500px;
+    width: 100%;
+    border-radius: 12px;
+  }
+</style>
+
+<!-- Script en el navegador -->
+<script is:inline>
+  import L from "leaflet";
+
+  if (typeof window !== "undefined") {
+    const map = L.map("map").setView([4.7110, -74.0721], 12);
+
+    // Capa de OpenStreetMap
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap contributors",
+    }).addTo(map);
+
+    // Marcador en Bogotá
+    L.marker([4.7110, -74.0721]).addTo(map)
+      .bindPopup("<b>Bogotá, Colombia 🇨🇴</b><br>Capital de Colombia")
+      .openPopup();
+  }
+</script>
